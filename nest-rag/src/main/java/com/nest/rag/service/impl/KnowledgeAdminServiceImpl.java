@@ -34,6 +34,7 @@ public class KnowledgeAdminServiceImpl implements KnowledgeAdminService {
                                       String sourceType, String sourceUri, String content, Long createdBy) {
         KnowledgeDocument document = ingestionService.ingest(
                 title, category, city, district, sourceType, sourceUri, content, createdBy);
+        evictRetrievalCache();
         return toVO(document);
     }
 
@@ -50,11 +51,21 @@ public class KnowledgeAdminServiceImpl implements KnowledgeAdminService {
     @Override
     public void reindex(Long id) {
         ingestionService.reindex(id);
+        evictRetrievalCache();
     }
 
     @Override
     public void delete(Long id) {
         ingestionService.delete(id);
+        evictRetrievalCache();
+    }
+
+    /** 检索结果有 5 分钟 Caffeine 缓存：文档变更后必须主动失效，否则仍会命中旧片段。 */
+    private void evictRetrievalCache() {
+        KnowledgeRetrievalService retrievalService = retrievalServiceProvider.getIfAvailable();
+        if (retrievalService != null) {
+            retrievalService.evictCache();
+        }
     }
 
     @Override

@@ -41,6 +41,11 @@ public class HybridKnowledgeRetrievalService implements KnowledgeRetrievalServic
             .build();
 
     @Override
+    public void evictCache() {
+        cache.invalidateAll();
+    }
+
+    @Override
     public List<RetrievedChunkVO> retrieve(String query, String city, String category, int topK) {
         if (query == null || query.isBlank()) {
             return List.of();
