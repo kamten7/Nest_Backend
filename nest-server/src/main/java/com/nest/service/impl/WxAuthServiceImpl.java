@@ -22,8 +22,6 @@ public class WxAuthServiceImpl implements WxAuthService {
     private static final String WX_HOST = "api.weixin.qq.com";
     private static final String JSCODE2SESSION_PATH = "/sns/jscode2session";
 
-    private static final int RAW_LOG_LIMIT = 500;
-
     private final WeChatProperties props;
     private final RestClient restClient;
     private final ObjectMapper objectMapper;
@@ -71,12 +69,13 @@ public class WxAuthServiceImpl implements WxAuthService {
         try {
             resp = objectMapper.readValue(raw, WxSessionResponse.class);
         } catch (JsonProcessingException e) {
-            log.error("微信 jscode2session 响应非 JSON, raw={}", abbreviate(raw), e);
+            // 不打印原始响应：成功响应里含有 session_key，畸形响应同样可能包含敏感字段
+            log.error("微信 jscode2session 响应非 JSON（length={}）", raw.length(), e);
             throw new BusinessException("微信服务暂时不可用，请稍后再试");
         }
 
         if (resp == null) {
-            log.error("微信 jscode2session 响应解析结果为 null, raw={}", abbreviate(raw));
+            log.error("微信 jscode2session 响应解析结果为 null（length={}）", raw.length());
             throw new BusinessException("微信服务暂时不可用，请稍后再试");
         }
 
@@ -111,9 +110,5 @@ public class WxAuthServiceImpl implements WxAuthService {
             return "***";
         }
         return openid.substring(0, 6) + "****" + openid.substring(openid.length() - 4);
-    }
-
-    private String abbreviate(String raw) {
-        return raw.length() <= RAW_LOG_LIMIT ? raw : raw.substring(0, RAW_LOG_LIMIT) + "...(truncated)";
     }
 }
