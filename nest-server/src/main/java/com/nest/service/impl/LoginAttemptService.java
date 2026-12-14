@@ -7,9 +7,11 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
+import java.util.List;
 
 @Slf4j
 @Service
@@ -19,6 +21,16 @@ public class LoginAttemptService {
     private static final String PREFIX = "nest:login:";
     private static final String FAIL = ":fail:";
     private static final String LOCK = ":lock:";
+
+    /**
+     * INCR 与 EXPIRE 放在同一段 Lua 里原子执行：若进程在两条命令之间退出，
+     * 失败计数 key 会永久没有 TTL，账号将被永久锁定。TTL 仅在缺失时补设，保持固定时间窗语义。
+     */
+    private static final DefaultRedisScript<Long> INCR_WITH_TTL = new DefaultRedisScript<>(
+            "local c = redis.call('INCR', KEYS[1]) "
+                    + "if redis.call('TTL', KEYS[1]) < 0 then redis.call('EXPIRE', KEYS[1], ARGV[1]) end "
+                    + "return c",
+            Long.class);
 
     private final StringRedisTemplate redisTemplate;
 
@@ -81,10 +93,7 @@ public class LoginAttemptService {
     }
 
     private long increment(String key) {
-        Long count = redisTemplate.opsForValue().increment(key);
-        if (count != null && count == 1L) {
-            redisTemplate.expire(key, Duration.ofSeconds(windowSeconds));
-        }
+        Long count = redisTemplate.execute(INCR_WITH_TTL, List.of(key), String.valueOf(windowSeconds));
         return count == null ? 0 : count;
     }
 
