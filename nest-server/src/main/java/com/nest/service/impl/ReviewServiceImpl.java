@@ -237,8 +237,11 @@ public class ReviewServiceImpl implements ReviewService, ReviewQueryService {
                 }
             }
         } else if (existing != null) {
-            reviewLikeMapper.deleteByReviewAndUser(reviewId, user.type, user.id);
-            reviewMapper.decrementLikeCount(reviewId);
+            // 以 DELETE 的影响行数为准：并发两次「取消点赞」时只有删到行的那次才扣减，避免重复扣减
+            int deleted = reviewLikeMapper.deleteByReviewAndUser(reviewId, user.type, user.id);
+            if (deleted > 0) {
+                reviewMapper.decrementLikeCount(reviewId);
+            }
         }
         log.info("评价点赞切换: reviewId={}, userType={}, userId={}, liked={}",
                 reviewId, user.type, user.id, liked);
@@ -265,8 +268,11 @@ public class ReviewServiceImpl implements ReviewService, ReviewQueryService {
                 }
             }
         } else if (existing != null) {
-            reviewCommentLikeMapper.deleteByCommentAndUser(commentId, user.type, user.id);
-            reviewCommentMapper.decrementLikeCount(commentId);
+            // 同上：只有真正删掉记录的一次请求才扣减计数
+            int deleted = reviewCommentLikeMapper.deleteByCommentAndUser(commentId, user.type, user.id);
+            if (deleted > 0) {
+                reviewCommentMapper.decrementLikeCount(commentId);
+            }
         }
         log.info("回复点赞切换: commentId={}, userType={}, userId={}, liked={}",
                 commentId, user.type, user.id, liked);
