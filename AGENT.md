@@ -54,6 +54,12 @@ flowchart TD
 - 这些处理器直接返回 `Result`，未通过 `ResponseEntity` 或 `@ResponseStatus` 设置 HTTP 状态；排查客户端行为时要区分响应体 `code` 和 HTTP 状态码。
 - `/admin/**` 与 `/user/**` 分别由 JWT 拦截器保护，公开接口在 `WebMvcConfiguration` 中显式排除；新增接口时应核对路径与排除规则。
 
+### 安全约定（登录限流与 WebSocket）
+
+- 登录失败限流的客户端 IP 由 `support/ClientIpResolver` 解析：只有直连地址命中 `nest.security.trusted-proxies`（IP/CIDR）时才采信 `X-Forwarded-For`，并自右向左取第一个非可信地址；否则用 `remoteAddr`。不要直接读 `X-Forwarded-For`。
+- WebSocket 握手（Netty 与 JSR-356 两条传输）先校验浏览器 `Origin`：白名单 `nest.websocket.allowed-origins` 默认沿用 CORS 来源；无 Origin 的原生客户端和 `servicewechat.com` 来源放行，但仍必须通过 JWT + 账号状态校验。
+- 登录失败计数、AI 每日配额用 Lua 把 INCR 与 EXPIRE 原子化（计数 key 不会永久无 TTL）。新增 Redis 计数限流请沿用同样写法。
+
 ### 事务与并发
 
 - 多表写入主要在 Service 实现的公开方法上使用 `@Transactional`，如房源、预约、评论、聊天、钱包和租房订单；Controller 和 Mapper 不承担事务编排。
@@ -72,7 +78,7 @@ flowchart TD
 
 - 测试以 JUnit 5、Mockito 和 AssertJ 的服务/行为单测为主；通常构造目标类、模拟 Mapper/外部服务，检查边界、幂等、状态和金额。涉及 `BaseContext` 的测试在 `@AfterEach` 清理 ThreadLocal。
 - `WithdrawSnapshotIsolationIT` 使用 Testcontainers MySQL 验证提现并发/隔离，Docker 不可用时按注解跳过。`RagRetrievalEvalTest` 标记 `rag-eval`，默认从 Surefire 排除，按 Maven `rag-eval` profile 单独运行。
-- 根 `pom.xml` 配置 Surefire 运行普通单测、Failsafe 在 `mvn verify` 阶段运行 `*IT.java`，JaCoCo 在 `verify` 输出覆盖率报告。当前源码有 22 个测试类文件、131 个 `@Test` 标注；这只是静态计数，不等于已执行通过数或覆盖率。
+- 根 `pom.xml` 配置 Surefire 运行普通单测、Failsafe 在 `mvn verify` 阶段运行 `*IT.java`，JaCoCo 在 `verify` 输出覆盖率报告。当前源码有 27 个测试类文件、160 个 `@Test` 标注；默认 `mvn test` 实际执行 155 个（不含 4 个 `*IT` 和 1 个 `rag-eval`），2026-12-15 实测全部通过。这只是计数与一次运行结果，不等于覆盖率。
 - 常用验证：在 `backend/` 执行 `mvn test`；需要集成测试和覆盖率时执行 `mvn verify`；RAG 离线评测按 `pom.xml` 中 `rag-eval` profile 单独运行。
 
 ## 维护时先看哪里

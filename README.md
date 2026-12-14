@@ -13,7 +13,7 @@
   <img src="https://img.shields.io/badge/MinIO-latest-C23E00?logo=minio&logoColor=white" alt="MinIO">
   <img src="https://img.shields.io/badge/LangChain4j-1.18.1-00B265?logo=langchain&logoColor=white" alt="LangChain4j">
   <img src="https://img.shields.io/badge/Netty-4.1.118-2E2E2E?logo=netty&logoColor=white" alt="Netty">
-  <img src="https://img.shields.io/badge/tests-127_passing-3FB950?logo=junit5&logoColor=white" alt="Tests">
+  <img src="https://img.shields.io/badge/tests-155_passing-3FB950?logo=junit5&logoColor=white" alt="Tests">
   <img src="https://github.com/kamten7/Nest_Backend/actions/workflows/backend-ci.yml/badge.svg" alt="Backend CI">
   <img src="https://img.shields.io/badge/modules-8-blue?logo=apachemaven&logoColor=white" alt="Modules">
   <img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License">
@@ -465,7 +465,7 @@ cd frontend && npm ci && npm run dev   # http://localhost:5173
 ### 第 3 步：跑单测
 
 ```bash
-mvn test    # 127 个单元测试
+mvn test    # 155 个单元测试
 ```
 
 
@@ -627,7 +627,7 @@ mvn test    # 127 个单元测试
 
 | 项目 | 说明 |
 |------|------|
-| 单元测试 | **127 个**，覆盖钱包锁定/提现、退租退款、分页边界、房源状态流转、RAG 解析/检索工具、AI 输入护栏等核心逻辑 |
+| 单元测试 | **155 个**（`mvn test`；另含 4 个 Testcontainers 集成测试与 1 个 RAG 离线评测），覆盖钱包锁定/提现、退租退款、分页边界、房源状态流转、点赞幂等、可信代理 IP/Origin 校验、RAG 解析/检索工具、AI 输入护栏等核心逻辑 |
 | 持续集成 | GitHub Actions：`backend-ci` 跑 `mvn verify`，PR 红灯不合入 |
 | 一键部署 | 多阶段 Dockerfile + `compose.yml`（MySQL/Redis/MinIO/后端/前端），`--profile full` 一条命令起全栈 |
 | 环境隔离 | `dev` / `demo` / `prod` 三套 profile；`ProdGuard` 在 prod 下强制关闭 mock/模拟充值/手机号直登，并校验 JWT 长度与 CORS 来源 |
@@ -652,7 +652,7 @@ mvn test    # 127 个单元测试
 
 ## 🗺️ 路线图（持续迭代）
 
-- [x] 三端功能闭环 + 127 个单测
+- [x] 三端功能闭环 + 155 个单测
 - [x] Docker 一键启动 + 三端 CI
 - [x] dev / demo / prod 配置分层 + 生产启动守卫
 - [x] SQL 建表/数据脚本（`db/schema.sql` + `db/data.sql`）+ Testcontainers 集成测试
