@@ -166,7 +166,7 @@ sequenceDiagram
 
 **做了哪些实际能力**
 
-- **握手即鉴权** —— 在 WebSocket 握手阶段完成 JWT 解析，并把 token 中的 `userId` 与连接路径上的 `userId` **强制比对**，杜绝「用 A 的 token 连 B 的通道」这类冒充。
+- **握手即鉴权** —— 在 WebSocket 握手阶段完成 JWT 解析，并把 token 中的 `userId` 与连接路径上的 `userId` **强制比对**，杜绝「用 A 的 token 连 B 的通道」这类冒充。握手前还校验浏览器 `Origin` 白名单（`nest.websocket.allowed-origins`，默认沿用 CORS 来源；微信 `servicewechat.com` 与无 Origin 的原生客户端放行但仍须过 JWT），阻断跨站 WebSocket 劫持。
 - **一行切传输层** —— `nest.websocket.implementation: netty | jsr356`，业务代码零改动。
 - **消息可靠投递** —— 消息**全量落库**；支持离线消息拉取补齐、已读回执、输入中状态。
 - **统一出站出口** —— 所有推送收敛到 `PushService`，避免业务代码里散落 Channel 操作。
@@ -635,7 +635,7 @@ mvn test    # 127 个单元测试
 | 配置安全 | 敏感配置全部外置到 gitignore 的本地文件，仓库内只有 `.env.example` 与占位符模板 |
 | 异常处理 | 全局异常处理器统一收敛，响应结构一致（`Result` / `PageResult`） |
 | 边界防护 | 分页参数 clamp、状态流转条件 UPDATE 守卫、删房行级锁防竞态 |
-| 安全加固 | 登录失败限流（账号 + IP，Redis；IP 仅取可信代理转发的 `X-Forwarded-For`，`NEST_TRUSTED_PROXIES` 可配）、JWT `jti` 吊销、地图查询最多 200 点 + 半径 clamp、AI 每日配额、输入护栏、CORS 白名单、`ProdGuard` 生产启动校验 |
+| 安全加固 | 登录失败限流（账号 + IP，Redis；IP 仅取可信代理转发的 `X-Forwarded-For`，`NEST_TRUSTED_PROXIES` 可配）、JWT `jti` 吊销、地图查询最多 200 点 + 半径 clamp、AI 每日配额、输入护栏、CORS 白名单、WebSocket 握手 `Origin` 白名单（Netty/JSR-356 双传输）、`ProdGuard` 生产启动校验 |
 | 可观测性 | Actuator health/metrics/Prometheus、AI Trace（工具/token/延迟）、`/admin/ai/stats`；`--profile obs` 起 Prometheus + Grafana |
 | 多实例 | 4 个定时任务接入 ShedLock，同一任务同一时刻只有一个实例执行 |
 

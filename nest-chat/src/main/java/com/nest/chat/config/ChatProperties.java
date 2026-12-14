@@ -12,6 +12,12 @@ public class ChatProperties {
 
     private String implementation = "jsr356";
 
+    /**
+     * 浏览器 WebSocket 握手允许的 Origin（逗号分隔）。留空时只放行不带 Origin 的非浏览器客户端。
+     * 默认在 application.yml 中沿用 CORS 来源配置。
+     */
+    private String allowedOrigins = "";
+
     private Netty netty = new Netty();
 
     /** Netty 传输层参数。 */

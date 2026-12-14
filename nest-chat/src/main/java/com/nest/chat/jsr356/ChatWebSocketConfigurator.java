@@ -1,7 +1,9 @@
 package com.nest.chat.jsr356;
 
 import com.nest.chat.config.ApplicationContextHolder;
+import com.nest.chat.config.ChatProperties;
 import com.nest.chat.core.ChatAccountChecker;
+import com.nest.chat.core.WebSocketOriginValidator;
 import com.nest.constant.JwtConstant;
 import com.nest.utils.JwtUtil;
 import io.jsonwebtoken.Claims;
@@ -22,6 +24,10 @@ public class ChatWebSocketConfigurator extends ServerEndpointConfig.Configurator
 
     @Override
     public void modifyHandshake(ServerEndpointConfig config, HandshakeRequest request, HandshakeResponse response) {
+        if (!isOriginAllowed(request)) {
+            log.warn("JSR-356 WebSocket 握手被拒: Origin 不在白名单");
+            throw new SecurityException("Origin 不被允许");
+        }
         String path = config.getPath();
         String requestUri = request.getRequestURI().toString();
         int qIdx = requestUri.indexOf('?');
@@ -81,6 +87,19 @@ public class ChatWebSocketConfigurator extends ServerEndpointConfig.Configurator
         } catch (Exception e) {
             log.warn("WebSocket 握手 token 无效: {}", e.getMessage());
             throw new SecurityException("token 无效或已过期");
+        }
+    }
+
+    /** 与 Netty 传输层一致：浏览器带 Origin 时必须命中白名单；无 Origin 的原生客户端放行。 */
+    private boolean isOriginAllowed(HandshakeRequest request) {
+        try {
+            ChatProperties properties = ApplicationContextHolder.getBean(ChatProperties.class);
+            WebSocketOriginValidator validator = new WebSocketOriginValidator(properties.getAllowedOrigins());
+            List<String> origins = request.getHeaders().get("Origin");
+            String origin = origins == null || origins.isEmpty() ? null : origins.get(0);
+            return validator.isAllowed(origin);
+        } catch (Exception e) {
+            return false;
         }
     }
 

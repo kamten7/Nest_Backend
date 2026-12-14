@@ -14,6 +14,7 @@ import io.netty.handler.codec.http.HttpVersion;
 import io.netty.handler.codec.http.QueryStringDecoder;
 import io.netty.util.ReferenceCountUtil;
 import com.nest.chat.core.ChatAccountChecker;
+import com.nest.chat.core.WebSocketOriginValidator;
 import lombok.extern.slf4j.Slf4j;
 
 import java.nio.charset.StandardCharsets;
@@ -26,10 +27,13 @@ public class NettyHandshakeAuthHandler extends ChannelInboundHandlerAdapter {
 
     private final String basePath;
     private final ChatAccountChecker accountChecker;
+    private final WebSocketOriginValidator originValidator;
 
-    public NettyHandshakeAuthHandler(String basePath, ChatAccountChecker accountChecker) {
+    public NettyHandshakeAuthHandler(String basePath, ChatAccountChecker accountChecker,
+                                     WebSocketOriginValidator originValidator) {
         this.basePath = basePath;
         this.accountChecker = accountChecker;
+        this.originValidator = originValidator;
     }
 
     /** 处理 HTTP 请求，校验路径参数与 token。 */
@@ -37,6 +41,14 @@ public class NettyHandshakeAuthHandler extends ChannelInboundHandlerAdapter {
     public void channelRead(ChannelHandlerContext ctx, Object msg) {
         if (!(msg instanceof FullHttpRequest request)) {
             ctx.fireChannelRead(msg);
+            return;
+        }
+
+        // 浏览器一定会带 Origin：先校验来源，防止任意站点携带受害者的 token 建立跨站长连接
+        String origin = request.headers().get(HttpHeaderNames.ORIGIN);
+        if (!originValidator.isAllowed(origin)) {
+            log.warn("Netty WebSocket 握手被拒: origin={} 不在白名单", origin);
+            reject(ctx, request, HttpResponseStatus.FORBIDDEN, "Origin 不被允许");
             return;
         }
 
@@ -89,14 +101,21 @@ public class NettyHandshakeAuthHandler extends ChannelInboundHandlerAdapter {
         return (v == null || v.isEmpty()) ? null : v;
     }
 
-    /** 鉴权失败：直接返回 401 并关闭，不再进入握手流程。 */
+    /** 校验失败：直接返回 401 并关闭，不再进入握手流程。 */
     private void reject(ChannelHandlerContext ctx, FullHttpRequest request, String reason) {
-        log.warn("Netty WebSocket 握手被拒: uri={}, reason={}", request.uri(), reason);
+        reject(ctx, request, HttpResponseStatus.UNAUTHORIZED, reason);
+    }
+
+    private void reject(ChannelHandlerContext ctx, FullHttpRequest request, HttpResponseStatus status, String reason) {
+        log.warn("Netty WebSocket 握手被拒: uri={}, status={}, reason={}", request.uri(), status, reason);
+        String body = status == HttpResponseStatus.FORBIDDEN
+                ? "{\"code\":0,\"msg\":\"来源不被允许\"}"
+                : "{\"code\":0,\"msg\":\"未认证\"}";
 
         FullHttpResponse response = new DefaultFullHttpResponse(
                 HttpVersion.HTTP_1_1,
-                HttpResponseStatus.UNAUTHORIZED,
-                Unpooled.copiedBuffer("{\"code\":0,\"msg\":\"未认证\"}", StandardCharsets.UTF_8));
+                status,
+                Unpooled.copiedBuffer(body, StandardCharsets.UTF_8));
         response.headers()
                 .set(HttpHeaderNames.CONTENT_TYPE, "application/json; charset=utf-8")
                 .setInt(HttpHeaderNames.CONTENT_LENGTH, response.content().readableBytes())

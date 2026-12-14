@@ -3,6 +3,7 @@ package com.nest.chat.netty;
 import com.nest.chat.config.ChatProperties;
 import com.nest.chat.core.ChatAccountChecker;
 import com.nest.chat.core.MessageDispatcher;
+import com.nest.chat.core.WebSocketOriginValidator;
 import com.nest.constant.JwtConstant;
 import com.nest.utils.JwtUtil;
 import io.jsonwebtoken.Claims;
@@ -82,6 +83,7 @@ public class NettyWebSocketServer {
 
     private void doStart() {
         ChatProperties.Netty netty = properties.getNetty();
+        WebSocketOriginValidator originValidator = new WebSocketOriginValidator(properties.getAllowedOrigins());
         bossGroup = new NioEventLoopGroup(netty.getBossThreads());
         workerGroup = new NioEventLoopGroup(netty.getWorkerThreads());
 
@@ -97,7 +99,7 @@ public class NettyWebSocketServer {
                             p.addLast(new HttpServerCodec());
                             p.addLast(new HttpObjectAggregator(65536));
                             p.addLast(new IdleStateHandler(netty.getIdleTimeoutSeconds(), 0, 0));
-                            p.addLast(new NettyHandshakeAuthHandler(netty.getPath(), accountChecker));
+                            p.addLast(new NettyHandshakeAuthHandler(netty.getPath(), accountChecker, originValidator));
                             p.addLast(new WebSocketServerProtocolHandler(
                                     WebSocketServerProtocolConfig.newBuilder()
                                             .websocketPath(netty.getPath())
@@ -110,7 +112,8 @@ public class NettyWebSocketServer {
                     });
 
             serverChannel = bootstrap.bind(netty.getPort()).sync().channel();
-            log.info("Netty WebSocket 服务器启动: port={}, path={}", netty.getPort(), netty.getPath());
+            log.info("Netty WebSocket 服务器启动: port={}, path={}, allowedOrigins={}",
+                    netty.getPort(), netty.getPath(), originValidator.getAllowedOrigins());
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("Netty WebSocket 启动被中断", e);

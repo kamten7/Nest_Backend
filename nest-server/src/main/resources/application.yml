@@ -112,6 +112,9 @@ nest:
       temperature: 0.7
   websocket:
     implementation: netty             # jsr356 | netty（默认 Netty）
+    # 浏览器 WebSocket 握手的 Origin 白名单（逗号分隔）；默认沿用 CORS 来源。
+    # 无 Origin 的非浏览器客户端（小程序原生通道）仍走 JWT 鉴权；微信 servicewechat.com 来源默认放行。
+    allowed-origins: ${NEST_WS_ALLOWED_ORIGINS:${NEST_CORS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}}
     netty:
       port: 8081
   cors:
