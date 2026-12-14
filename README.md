@@ -635,7 +635,7 @@ mvn test    # 127 个单元测试
 | 配置安全 | 敏感配置全部外置到 gitignore 的本地文件，仓库内只有 `.env.example` 与占位符模板 |
 | 异常处理 | 全局异常处理器统一收敛，响应结构一致（`Result` / `PageResult`） |
 | 边界防护 | 分页参数 clamp、状态流转条件 UPDATE 守卫、删房行级锁防竞态 |
-| 安全加固 | 登录失败限流（账号 + IP，Redis）、JWT `jti` 吊销、地图查询最多 200 点 + 半径 clamp、AI 每日配额、输入护栏、CORS 白名单、`ProdGuard` 生产启动校验 |
+| 安全加固 | 登录失败限流（账号 + IP，Redis；IP 仅取可信代理转发的 `X-Forwarded-For`，`NEST_TRUSTED_PROXIES` 可配）、JWT `jti` 吊销、地图查询最多 200 点 + 半径 clamp、AI 每日配额、输入护栏、CORS 白名单、`ProdGuard` 生产启动校验 |
 | 可观测性 | Actuator health/metrics/Prometheus、AI Trace（工具/token/延迟）、`/admin/ai/stats`；`--profile obs` 起 Prometheus + Grafana |
 | 多实例 | 4 个定时任务接入 ShedLock，同一任务同一时刻只有一个实例执行 |
 

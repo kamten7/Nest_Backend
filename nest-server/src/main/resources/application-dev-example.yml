@@ -122,6 +122,12 @@ nest:
   cors:
     allowed-origins: http://localhost:5173,http://127.0.0.1:5173
 
+  # ===== 登录限流的可信代理 =====
+  # 只有直连地址命中此名单才采信 X-Forwarded-For；本地 IDE 直连默认只信任回环即可。
+  # 前面加了 Nginx/网关时，把它所在 IP 或网段（如 172.16.0.0/12）加进来。
+  security:
+    trusted-proxies: 127.0.0.1,::1
+
   # ===== Agentic RAG（可选：需要 pgvector） =====
   # 不跑知识库时保持 enabled: false，Agent 的 searchRentalKnowledge 会返回“知识库未启用”。
   # 想本地跑 RAG：docker compose up -d pgvector，然后按下面对齐端口/口令。

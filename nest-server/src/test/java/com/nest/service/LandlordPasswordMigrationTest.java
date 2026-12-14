@@ -11,6 +11,7 @@ import com.nest.service.impl.LoginAttemptService;
 import com.nest.utils.PasswordEncoderUtil;
 import com.nest.vo.landlord.LandlordLoginVO;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -50,6 +51,11 @@ class LandlordPasswordMigrationTest {
 
     @InjectMocks
     private LandlordServiceImpl landlordService;
+
+    @BeforeEach
+    void stubClientIp() {
+        when(loginAttemptService.currentIp()).thenReturn("127.0.0.1");
+    }
 
     private Landlord landlord(String storedPassword, Integer status) {
         return Landlord.builder()

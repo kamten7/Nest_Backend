@@ -72,7 +72,7 @@ public class TenantServiceImpl implements TenantService {
                 log.warn("拒绝手机号直登：nest.auth.phone-login-enabled=false");
                 throw new BusinessException(MessageConstant.PHONE_LOGIN_DISABLED);
             }
-            String ip = LoginAttemptService.currentIp();
+            String ip = loginAttemptService.currentIp();
             loginAttemptService.checkAllowed("tenant", dto.getPhone(), ip);
             tenant = tenantMapper.selectByPhone(dto.getPhone());
             if (tenant == null) {

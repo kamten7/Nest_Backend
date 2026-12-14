@@ -157,6 +157,8 @@ services:
       NEST_WECHAT_MOCK: ${NEST_WECHAT_MOCK:-true}
       NEST_WECHAT_MOCK_OPENID: ${NEST_WECHAT_MOCK_OPENID:-nest_demo_tenant}
       NEST_CORS_ALLOWED_ORIGINS: ${NEST_CORS_ALLOWED_ORIGINS:-http://localhost:5173}
+      # 容器内直连方是 frontend 的 Nginx（Docker 私有网段），只信任这些网段转发的 X-Forwarded-For
+      NEST_TRUSTED_PROXIES: ${NEST_TRUSTED_PROXIES:-127.0.0.1,::1,172.16.0.0/12,192.168.0.0/16,10.0.0.0/8}
       NEST_RAG_ENABLED: "true"
       NEST_RAG_INGEST_ON_STARTUP: "true"
       NEST_PGVECTOR_HOST: pgvector

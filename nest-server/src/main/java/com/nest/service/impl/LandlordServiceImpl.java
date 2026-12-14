@@ -28,7 +28,7 @@ public class LandlordServiceImpl implements LandlordService {
 
     @Override
     public LandlordLoginVO login(LandlordLoginDTO dto) {
-        String ip = LoginAttemptService.currentIp();
+        String ip = loginAttemptService.currentIp();
         loginAttemptService.checkAllowed("landlord", dto.getPhone(), ip);
 
         Landlord landlord = landlordMapper.selectByPhone(dto.getPhone());

@@ -80,6 +80,9 @@ nest:
       max-failures: ${NEST_LOGIN_MAX_FAILURES:5}
       window-seconds: ${NEST_LOGIN_WINDOW_SECONDS:900}
       lock-seconds: ${NEST_LOGIN_LOCK_SECONDS:900}
+    # 可信代理（IP 或 CIDR，逗号分隔）：只有直连地址命中时才采信 X-Forwarded-For 做登录限流。
+    # 直连 Tomcat 时不配即可（默认只信任本机回环）；Nginx 反代时把 Nginx 所在网段加进来。
+    trusted-proxies: ${NEST_TRUSTED_PROXIES:127.0.0.1,::1}
   minio:
     endpoint: ${NEST_MINIO_ENDPOINT:}
     # 浏览器可访问的地址（容器部署时填宿主机的 9012；不填则回退到 endpoint）

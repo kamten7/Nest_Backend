@@ -2,13 +2,12 @@ package com.nest.service.impl;
 
 import com.nest.constant.MessageConstant;
 import com.nest.exception.BusinessException;
+import com.nest.support.ClientIpResolver;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
-import org.springframework.web.context.request.RequestContextHolder;
-import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.time.Duration;
 
@@ -22,6 +21,8 @@ public class LoginAttemptService {
     private static final String LOCK = ":lock:";
 
     private final StringRedisTemplate redisTemplate;
+
+    private final ClientIpResolver clientIpResolver;
 
     @Value("${nest.security.login.max-failures:5}")
     private int maxFailures;
@@ -71,21 +72,12 @@ public class LoginAttemptService {
         }
     }
 
-    public static String currentIp() {
-        try {
-            ServletRequestAttributes attributes =
-                    (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
-            if (attributes == null) {
-                return "unknown";
-            }
-            String forwarded = attributes.getRequest().getHeader("X-Forwarded-For");
-            if (forwarded != null && !forwarded.isBlank()) {
-                return forwarded.split(",")[0].trim();
-            }
-            return attributes.getRequest().getRemoteAddr();
-        } catch (Exception e) {
-            return "unknown";
-        }
+    /**
+     * 当前请求的客户端 IP。只有直连方是可信代理时才采信 X-Forwarded-For（自右向左取第一个非代理地址），
+     * 否则使用 remoteAddr，防止客户端伪造请求头绕过 IP 维度限流。
+     */
+    public String currentIp() {
+        return clientIpResolver.resolveCurrentRequest();
     }
 
     private long increment(String key) {
